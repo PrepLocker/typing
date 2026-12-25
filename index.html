@@ -842,7 +842,7 @@ footer b { color: var(--gold); }
     if (finished) return;
     if (!typingInput.value.trim()) { setStatus("paused", "Type something before you submit."); typingInput.focus(); return; }
     var left = fmt(cfg.totalSec - elapsed() / 1000);
-    ask("Submit test?", "You still have " + left + " left. Once submitted, you cannot type more.", "Yes, submit", finishTest);
+    ask("Submit test?", "You still have " + left + " left. Once submitted, you cannot type more. Your speed is always counted over the full " + fmt(cfg.totalSec) + ", so submitting early lowers your speed.", "Yes, submit", finishTest);
   });
   restartBtn.addEventListener("click", function () {
     if (!running) { resetRun(); typingInput.focus(); return; }
@@ -864,18 +864,19 @@ footer b { color: var(--gold); }
     clearInterval(tick); tick = null;
     finished = true; running = false; paused = false;
     typingInput.disabled = true; pauseBtn.disabled = true;
-    var secs = Math.min(cfg.totalSec, elapsedMs / 1000);
+    usedSecs = Math.min(cfg.totalSec, elapsedMs / 1000);
+    var secs = cfg.totalSec;   // speed is always counted over the full test time (SSC method), even if submitted early
     if (cfg.mode === "paper") { autoCheckPaper(secs); return; }
     renderResult(evaluate(cfg.text, normQuotes(typingInput.value), secs), secs);
   }
 
-  var paperSecs = 0;
+  var paperSecs = 0, usedSecs = 0;
   function showPaperCheck(secs) {
     paperSecs = secs;
     var v = typingInput.value.trim();
     var words = v ? v.split(/\s+/).length : 0;
     $("paperSummary").innerHTML =
-      '<span class="chip">Time used ' + fmt(secs) + '</span>' +
+      '<span class="chip">Time used ' + fmt(usedSecs) + '</span>' +
       '<span class="chip">' + v.length + ' keystrokes</span>' +
       '<span class="chip">' + words + ' words typed</span>';
     $("paperError").textContent = "";
@@ -1123,7 +1124,7 @@ footer b { color: var(--gold); }
     $("rRoll").textContent = cfg.roll || "Not given";
     $("rMode").textContent = MODE_NAMES[cfg.mode];
     $("rPassage").textContent = cfg.passageName;
-    $("rTime").textContent = cfg.mode === "check" ? fmt(secs) : fmt(secs) + " of " + fmt(cfg.totalSec);
+    $("rTime").textContent = cfg.mode === "check" ? fmt(secs) : fmt(usedSecs) + " of " + fmt(cfg.totalSec);
     $("retryBtn").hidden = cfg.mode === "check";
     $("changeBtn").textContent = cfg.mode === "check" ? "Check another text" : "Change settings";
     $("retryBtn").textContent = cfg.mode === "paper" ? "Type again" : "Retry same passage";
@@ -1154,7 +1155,8 @@ footer b { color: var(--gold); }
     var fm = sp.minutes % 1 === 0 ? sp.minutes : sp.minutes.toFixed(2);
     $("formulaNote").textContent = "How net speed is counted: " + (R.method === "keys"
       ? "(keystrokes " + r.keys + " ÷ 5 = " + sp.units.toFixed(1) + " words − mistakes " + sp.errors + ")"
-      : "(words typed " + r.words + " − mistakes " + sp.errors + ")") + " ÷ " + fm + " min = " + r.net.toFixed(1) + " WPM. Full mistake = 1, half mistake = " + R.halfW + ".";
+      : "(words typed " + r.words + " − mistakes " + sp.errors + ")") + " ÷ " + fm + " min = " + r.net.toFixed(1) + " WPM. Full mistake = 1, half mistake = " + R.halfW + "." +
+      (cfg.mode !== "check" && usedSecs < cfg.totalSec - 1 ? " You submitted at " + fmt(usedSecs) + ", but speed is counted over the full " + fmt(cfg.totalSec) + " test time." : "");
     var limOk = r.errPct <= R.errLimit, limTxt = isFinite(R.errLimit) ? R.errLimit + "%" : "";
     var pass = r.net >= cfg.target && limOk && r.words > 0;
     v.className = "verdict " + (pass ? "pass" : "fail");
