@@ -206,6 +206,23 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:foc
 .modal-card p { margin: 0 0 18px; color: var(--muted); }
 .modal-card .btn-row { justify-content: flex-end; }
 
+.rules-box { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; background: var(--surface-2); }
+.rules-box summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+.rules-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.hist-row { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.hist-row b { font-weight: 600; }
+.hist-pass { color: var(--ok); font-weight: 700; }
+.hist-fail { color: var(--bad); font-weight: 700; }
+footer a { color: var(--gold); font-weight: 700; text-decoration: none; }
+footer a:hover { text-decoration: underline; }
+.warn-note { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn); border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 600; margin: 0 0 14px; }
+@media print {
+  .result-actions, .auto-note button, footer, #deskNote { display: none !important; }
+  body { background: #fff; }
+  .panel { border: 0; padding: 0; }
+  .markup { max-height: none; overflow: visible; }
+  .verdict, .m-full, .m-half, .m-extra, .brand { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
 footer { background: var(--navy); color: var(--on-navy-muted); font-size: 13px; text-align: center; }
 footer .wrap { padding-block: 14px; }
 footer b { color: var(--gold); }
@@ -218,6 +235,7 @@ footer b { color: var(--gold); }
   .stat:nth-child(n+3) { border-top: 1px solid rgba(255,255,255,0.08); }
 }
 @media (max-width: 520px) {
+  .rules-grid { grid-template-columns: 1fr; }
   .form-grid { grid-template-columns: 1fr; }
   .modes { grid-template-columns: 1fr; }
   .passage, #typingInput { font-size: 17px; height: 170px; }
@@ -248,6 +266,7 @@ footer b { color: var(--gold); }
 
   <!-- SCREEN 1: Candidate details -->
   <section id="screenStart">
+    <div class="warn-note" id="deskNote" hidden>For the real exam experience, use a laptop or PC with a physical keyboard. On mobile, autocorrect and the virtual keyboard can affect backspace blocking and the keystroke count.</div>
     <div class="start-grid">
       <div class="panel">
         <span class="eyebrow">Before you begin</span>
@@ -255,16 +274,21 @@ footer b { color: var(--gold); }
         <p class="lede">Fill in your details, pick the test settings and press Start. The test works like the real court skill test.</p>
         <ul class="rules">
           <li><span class="tick">1</span><span>The timer starts on your <b>first keystroke</b>, not when the page opens.</span></li>
-          <li><span class="tick">2</span><span>Copy, cut and paste are disabled in both boxes.</span></li>
+          <li><span class="tick">2</span><span>Copy, cut and paste are disabled in the typing test boxes. In <b>Check my typing</b> you can paste.</span></li>
           <li><span class="tick">3</span><span>The test submits itself when time runs out. You can also submit early.</span></li>
-          <li><span class="tick">4</span><span>To qualify you need the target net speed with <b>5% or fewer</b> errors.</span></li>
-          <li><span class="tick">5</span><span><b>Paper to screen:</b> type from any printed paper. Speed and spelling, capital letter and punctuation mistakes are checked automatically.</span></li>
+          <li><span class="tick">4</span><span>To qualify you need the target net speed and errors within the limit (5% by default). Change this under <b>Result rules</b>.</span></li>
+          <li><span class="tick">5</span><span><b>Paper to screen:</b> type from any printed paper. Speed, spelling, capital letter and punctuation mistakes are checked automatically. Names and places can be marked wrong, so for exact accuracy use <b>Compare with original</b> after the test.</span></li>
           <li><span class="tick">6</span><span><b>Check my typing:</b> already typed in Notepad? Paste the original and your text to get mistakes and speed.</span></li>
         </ul>
+        <div class="marking" id="histWrap" hidden>
+          <span class="eyebrow">Your previous tests on this device</span>
+          <div id="histList"></div>
+          <button type="button" id="histClear" class="ghost" style="justify-self:start;padding:6px 12px;font-size:12px">Clear history</button>
+        </div>
         <div class="marking">
           <span class="eyebrow">How mistakes are marked</span>
           <div><span class="m-full">Full mistake</span> Wrong spelling, wrong word</div>
-          <div><span class="m-half">Half mistake</span> Capital letter or punctuation only</div>
+          <div><span class="m-half">Half mistake</span> Capital letter or punctuation only (0.5 by default)</div>
           <div><span class="m-extra">Extra word</span> Typed a word that is not in the passage</div>
           <div><span class="m-skip">Skipped</span> Left out a word (full mistake)</div>
         </div>
@@ -275,9 +299,9 @@ footer b { color: var(--gold); }
         <h2 style="margin-bottom:16px">Register for the test</h2>
         <fieldset class="modes">
           <legend>Test mode</legend>
-          <label class="mode"><input type="radio" name="mode" id="modeScreen" value="screen" checked><span><b>Screen to screen</b><small>Passage on screen, type below it</small></span></label>
-          <label class="mode"><input type="radio" name="mode" id="modePaper" value="paper"><span><b>Paper to screen</b><small>Read from printed paper, passage hidden</small></span></label>
-          <label class="mode"><input type="radio" name="mode" id="modeCheck" value="check"><span><b>Check my typing</b><small>Paste both texts, get mistakes and speed</small></span></label>
+          <label class="mode"><input type="radio" name="mode" id="modeScreen" value="screen" checked><span><b>Screen to screen</b> <small>Passage on screen, type below it</small></span></label>
+          <label class="mode"><input type="radio" name="mode" id="modePaper" value="paper"><span><b>Paper to screen</b> <small>Read from printed paper, passage hidden</small></span></label>
+          <label class="mode"><input type="radio" name="mode" id="modeCheck" value="check"><span><b>Check my typing</b> <small>Paste both texts, get mistakes and speed</small></span></label>
         </fieldset>
         <div class="form-grid">
           <div class="field full">
@@ -314,6 +338,13 @@ footer b { color: var(--gold); }
               <option value="off">Blocked (strict)</option>
             </select>
           </div>
+          <div class="field" data-show="screen paper">
+            <label for="strictSelect">Exam conditions <small>(strict: no pause, restart or backspace)</small></label>
+            <select id="strictSelect">
+              <option value="practice" selected>Practice mode</option>
+              <option value="strict">Strict exam mode</option>
+            </select>
+          </div>
           <div class="field full" data-show="screen">
             <label for="passageSelect">Passage</label>
             <select id="passageSelect"></select>
@@ -323,9 +354,39 @@ footer b { color: var(--gold); }
             <div class="preview" id="paperPreview"></div>
             <p class="hint">Write or print this passage on paper, or keep it on another device. It will be hidden while you type.</p>
           </div>
+          <details class="full rules-box">
+            <summary>Result rules (advanced)</summary>
+            <div class="rules-grid">
+              <div class="field">
+                <label for="methodSelect">Speed counting</label>
+                <select id="methodSelect">
+                  <option value="words" selected>Typed words</option>
+                  <option value="keys">Keystrokes ÷ 5</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="limitSelect">Error limit to qualify</label>
+                <select id="limitSelect">
+                  <option value="5" selected>5% errors</option>
+                  <option value="10">10% errors</option>
+                  <option value="none">No error limit</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="halfSelect">Half mistake counts as</label>
+                <select id="halfSelect">
+                  <option value="0.5" selected>0.5 mistake</option>
+                  <option value="1">1 mistake</option>
+                  <option value="0">Ignored</option>
+                </select>
+              </div>
+            </div>
+            <p class="hint">Set these as per your exam notification. Every result shows the formula used.</p>
+          </details>
           <div class="field full" data-show="paper" hidden>
+            <p class="warn-note" id="dictWarn" hidden>Your browser cannot run the automatic spelling check, so you will get speed only. Use Compare with original, or open the site in the latest Chrome, Edge or Safari.</p>
             <label>Your paper</label>
-            <p class="hint" style="font-size:13px">Keep your printed paper ready. No passage is shown on screen. Type from your paper and submit. Your speed, spelling mistakes, capital letters and punctuation are checked automatically. Nothing to paste.</p>
+            <p class="hint" style="font-size:13px">Keep your printed paper ready. No passage is shown on screen. Type from your paper and submit. Your speed, spelling mistakes, capital letters and punctuation are checked automatically. Names and places may be marked as spelling mistakes. For exact results, use Compare with original after the test.</p>
           </div>
           <div class="field full" id="customWrap" hidden>
             <label for="customText" id="customLabel">Paste your passage</label>
@@ -375,7 +436,7 @@ footer b { color: var(--gold); }
 
     <div class="box-label"><span>Passage</span><span id="passageName"></span></div>
     <div id="passageDisplay" class="passage" aria-label="Passage to type"></div>
-    <div id="paperNote" class="paper-note" hidden><div><b>Paper to screen mode</b>Type from your printed paper. When you submit, your speed and mistakes are checked automatically.</div></div>
+    <div id="paperNote" class="paper-note" hidden><div><b>Paper to screen mode</b> Type from your printed paper. When you submit, your speed and mistakes are checked automatically.</div></div>
 
     <div class="box-label"><label for="typingInput">Type here</label><span>Copy and paste are disabled</span></div>
     <textarea id="typingInput" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="Click here and start typing. The timer starts with your first key."></textarea>
@@ -452,11 +513,13 @@ footer b { color: var(--gold); }
       </div>
       <div class="markup" id="markupOutput"></div>
       <div class="auto-note" id="autoNote" hidden>
-        <p>Auto check finds spelling mistakes, repeated words, capital letters and punctuation spacing. It cannot know if a word was skipped or if a correct word was typed in place of another, because it does not have your paper.</p>
-        <button type="button" id="compareBtn" class="ghost">Compare with original (optional)</button>
+        <p id="autoNoteText"><b>This is an estimate.</b> Auto check finds spelling mistakes, repeated words, capital letters and punctuation spacing. It cannot find skipped words, or a wrong word that is a real English word (for example "report" instead of "notice"). Names and places may be marked wrong. For exact mistakes, compare with the original paper text.</p>
+        <button type="button" id="compareBtn" class="gold">Compare with original</button>
       </div>
 
       <div class="result-actions">
+        <button type="button" id="printBtn" class="ghost">Save / Print result</button>
+        <button type="button" id="copyBtn" class="ghost">Copy score</button>
         <button type="button" id="newCandBtn" class="ghost">New candidate</button>
         <button type="button" id="changeBtn" class="ghost">Change settings</button>
         <button type="button" id="retryBtn" class="gold">Retry same passage</button>
@@ -466,7 +529,7 @@ footer b { color: var(--gold); }
 </main>
 
 <footer>
-  <div class="wrap">© 2026 <b>PrepLocker</b> · Learn · Prepare · Achieve · Telegram: t.me/PrepLocker</div>
+  <div class="wrap">© 2026 <b>PrepLocker</b> · Learn · Prepare · Achieve · Telegram: <a href="https://t.me/PrepLocker" target="_blank" rel="noopener">t.me/PrepLocker</a></div>
 </footer>
 
 <div class="modal" id="confirmModal" hidden role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
@@ -575,6 +638,7 @@ footer b { color: var(--gold); }
     if (!previewWrap.hidden) paperPreview.textContent = PASSAGES[parseInt(passageSelect.value, 10)].text;
     customLabel.textContent = mode === "paper" ? "Paste or type the text of your paper" : "Paste your passage";
     startBtn.textContent = mode === "check" ? "Check Mistakes" : "Start Test";
+    $("dictWarn").hidden = !(mode === "paper" && typeof DecompressionStream === "undefined");
     formError.textContent = "";
   }
   passageSelect.addEventListener("change", updateModeUI);
@@ -609,7 +673,7 @@ footer b { color: var(--gold); }
       if (total < 10) { formError.textContent = "Enter the time you took (at least 10 seconds)."; $("chkMin").focus(); return; }
       try { localStorage.setItem("pl_name", name); } catch (e3) {}
       cfg = { mode: "check", name: name, roll: candRoll.value.trim(), totalSec: total,
-        target: parseInt(targetSelect.value, 10), backspace: true, passageName: "Your own passage", text: orig };
+        target: parseInt(targetSelect.value, 10), backspace: true, passageName: "Your own passage", text: orig, rules: readRules() };
       renderResult(evaluate(orig, typed, total), total);
       return;
     }
@@ -628,7 +692,9 @@ footer b { color: var(--gold); }
     cfg = {
       mode: mode, name: name, roll: candRoll.value.trim(),
       totalSec: parseInt(timeSelect.value, 10), target: parseInt(targetSelect.value, 10),
-      backspace: backspaceSelect.value === "on", passageName: pname, text: text
+      strict: $("strictSelect").value === "strict",
+      backspace: backspaceSelect.value === "on" && $("strictSelect").value !== "strict",
+      passageName: pname, text: text, rules: readRules()
     };
     setupTest();
   });
@@ -643,7 +709,9 @@ footer b { color: var(--gold); }
       '<span class="chip">' + MODE_NAMES[cfg.mode] + '</span>' +
       '<span class="chip">' + (cfg.totalSec / 60) + ' min</span>' +
       '<span class="chip">Target ' + cfg.target + ' WPM</span>' +
-      '<span class="chip">Backspace ' + (cfg.backspace ? "allowed" : "blocked") + '</span>';
+      '<span class="chip">Backspace ' + (cfg.backspace ? "allowed" : "blocked") + '</span>' +
+      (cfg.strict ? '<span class="chip">Strict exam mode</span>' : "");
+    pauseBtn.hidden = !!cfg.strict; restartBtn.hidden = !!cfg.strict;
     $("passageName").textContent = cfg.mode === "paper" ? "Type from your paper" : cfg.passageName + " · " + cfg.text.split(" ").length + " words";
 
     passageDisplay.innerHTML = "";
@@ -825,9 +893,8 @@ footer b { color: var(--gold); }
   function speedOnlyResult() {
     var typed = typingInput.value.replace(/\s+$/, "");
     var t = typed.trim();
-    var keys = typed.length, minutes = Math.max(paperSecs, 1) / 60;
-    renderResult({ speedOnly: true, typed: t, keys: keys, words: t ? t.split(/\s+/).length : 0,
-      gross: (t ? t.split(/\s+/).length : 0) / minutes }, paperSecs);
+    var keys = typed.length, wn = t ? t.split(/\s+/).length : 0;
+    renderResult({ speedOnly: true, typed: t, keys: keys, words: wn, gross: calcSpeed(0, 0, wn, keys, paperSecs).gross }, paperSecs);
   }
 
   // ---------- Built-in dictionary (auto check for paper mode) ----------
@@ -918,7 +985,7 @@ footer b { color: var(--gold); }
           op = { t: "half", w: tok, o: lead.replace(/\s/g, "") + " " + core + trail, why: "space before punctuation" };
         } else if (midPunct && knownWord(midPunct[1]) && knownWord(midPunct[3])) {
           op = { t: "half", w: tok, o: lead + midPunct[1] + midPunct[2] + " " + midPunct[3] + trail, why: "space missing after punctuation" };
-        } else if (prevCore && core.toLowerCase() === prevCore.toLowerCase() && /^[A-Za-z]+$/.test(core) && core.toLowerCase() !== "had" && core.toLowerCase() !== "that") {
+        } else if (prevCore && core.toLowerCase() === prevCore.toLowerCase() && /^[A-Za-z]+$/.test(core) && ["had", "that", "very", "so", "no", "many", "bye"].indexOf(core.toLowerCase()) < 0) {
           op = { t: "extra", w: tok, why: "repeated word" };
         } else if (core === "i" || /^i['’]/.test(core)) {
           op = { t: "half", w: tok, o: lead + "I" + core.slice(1) + trail, why: "capital I" };
@@ -940,19 +1007,18 @@ footer b { color: var(--gold); }
       else if (/[.?!]/.test(tok)) sentenceStart = true;
     }
     var keys = typed.replace(/\s+$/, "").length;
-    var minutes = Math.max(secs, 1) / 60, errors = full + half * 0.5, n = T.length, grossWords = n;
-    var errPct = n > 0 ? (errors / n) * 100 : 100;
+    var n = T.length, sp = calcSpeed(full, half, n, keys, secs);
     return { auto: true, ops: ops, notReached: [], full: full, half: half, keys: keys, words: n,
-      gross: grossWords / minutes, net: Math.max(0, grossWords - errors) / minutes, errPct: errPct, acc: Math.max(0, 100 - errPct) };
+      gross: sp.gross, net: sp.net, errPct: sp.errPct, acc: sp.acc };
   }
 
   function autoCheckPaper(secs) {
-    paperSecs = secs;
+    paperSecs = secs; cfg.dictFail = false;
     setStatus("", "Checking your typing...");
     loadDict().then(function () {
       cfg.passageName = "Your paper (auto check)";
       renderResult(autoCheck(normQuotes(typingInput.value), secs), secs);
-    }).catch(function (e) { try { console.error("auto check failed", e); } catch (x) {} cfg.passageName = "Your paper"; speedOnlyResult(); });
+    }).catch(function (e) { try { console.error("auto check failed", e); } catch (x) {} cfg.passageName = "Your paper"; cfg.dictFail = true; speedOnlyResult(); });
   }
 
   function wordKey(w) { return w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""); }
@@ -960,6 +1026,19 @@ footer b { color: var(--gold); }
     if (o === t) return 0;
     if (wordKey(o) === wordKey(t)) return 0.5;
     return 1;
+  }
+
+  var DEF_RULES = { method: "words", errLimit: 5, halfW: 0.5 };
+  function readRules() {
+    var l = $("limitSelect").value;
+    return { method: $("methodSelect").value, errLimit: l === "none" ? Infinity : parseFloat(l), halfW: parseFloat($("halfSelect").value) };
+  }
+  function calcSpeed(full, half, n, keys, secs) {
+    var R = (cfg && cfg.rules) || DEF_RULES, minutes = Math.max(secs, 1) / 60;
+    var units = R.method === "keys" ? keys / 5 : n;
+    var errors = full + half * R.halfW;
+    var errPct = n > 0 ? (errors / n) * 100 : 100;
+    return { gross: units / minutes, net: Math.max(0, units - errors) / minutes, errPct: errPct, acc: Math.max(0, 100 - errPct), errors: errors, units: units, minutes: minutes };
   }
 
   // Word alignment (edit distance on words). Words after the last typed word are "not reached", not errors.
@@ -1001,15 +1080,43 @@ footer b { color: var(--gold); }
     var notReached = O.slice(best);
 
     var keys = typed.replace(/\s+$/, "").length;
-    var minutes = Math.max(secs, 1) / 60;
-    var grossWords = n;                       // words typed (SSC / court method)
-    var errors = full + half * 0.5;
-    var gross = grossWords / minutes;
-    var net = Math.max(0, grossWords - errors) / minutes;
-    var errPct = n > 0 ? (errors / n) * 100 : 100;
+    var sp = calcSpeed(full, half, n, keys, secs);
     return { ops: ops, notReached: notReached, full: full, half: half, keys: keys, words: n,
-      gross: gross, net: net, errPct: errPct, acc: Math.max(0, 100 - errPct) };
+      gross: sp.gross, net: sp.net, errPct: sp.errPct, acc: sp.acc };
   }
+
+  // ---------- History, print, copy ----------
+  var lastSummary = "", HKEY = "pl_typing_history";
+  function loadHist() { try { return JSON.parse(localStorage.getItem(HKEY) || "[]"); } catch (e) { return []; } }
+  function saveHist(list) { try { localStorage.setItem(HKEY, JSON.stringify(list.slice(0, 15))); } catch (e) {} }
+  function renderHist() {
+    var list = loadHist(), wrap = $("histWrap");
+    wrap.hidden = !list.length;
+    $("histList").innerHTML = list.map(function (h) {
+      var tag = h.pass === null ? "" : '<span class="' + (h.pass ? "hist-pass" : "hist-fail") + '">' + (h.pass ? "Qualified" : "Not qualified") + "</span>";
+      return '<div class="hist-row"><span><b>' + esc(h.net.toFixed(1)) + " WPM</b> net · " + esc(h.err.toFixed(1)) + "% errors</span>" + tag +
+        '<span style="color:var(--muted);width:100%;font-size:12px">' + esc(h.name) + " · " + esc(h.mode) + " · " + esc(h.date) + "</span></div>";
+    }).join("");
+  }
+  function afterResult(r, secs, pass) {
+    var date = new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+    var speedOnly = !!r.speedOnly, mode = MODE_NAMES[cfg.mode];
+    lastSummary = "PrepLocker Typing Test\nName: " + cfg.name + "\nMode: " + mode + "\n" +
+      (speedOnly ? "Gross speed: " + r.gross.toFixed(1) + " WPM (mistakes not checked)" :
+      "Net speed: " + r.net.toFixed(1) + " WPM\nErrors: " + r.errPct.toFixed(2) + "%\nResult: " + (pass ? "QUALIFIED" : "NOT QUALIFIED") + " (target " + cfg.target + " WPM)") +
+      "\nPractice free: https://preplocker.github.io/typing/";
+    var list = loadHist();
+    list.unshift({ name: cfg.name, mode: mode, date: date, net: speedOnly ? r.gross : r.net, err: speedOnly ? 0 : r.errPct, pass: speedOnly ? null : !!pass });
+    saveHist(list); renderHist();
+  }
+  $("histClear").addEventListener("click", function () { saveHist([]); renderHist(); });
+  $("printBtn").addEventListener("click", function () { try { window.print(); } catch (e) {} });
+  $("copyBtn").addEventListener("click", function () {
+    var btn = $("copyBtn"), done = function (t) { btn.textContent = t; setTimeout(function () { btn.textContent = "Copy score"; }, 2000); };
+    try { navigator.clipboard.writeText(lastSummary).then(function () { done("Copied"); }, function () { done("Copy failed"); }); } catch (e) { done("Copy failed"); }
+  });
+  renderHist();
+  if ((window.matchMedia && window.matchMedia("(pointer: coarse)").matches) || window.innerWidth < 820) $("deskNote").hidden = false;
 
   function renderResult(r, secs) {
     $("rName").textContent = cfg.name;
@@ -1026,6 +1133,7 @@ footer b { color: var(--gold); }
     var speedOnly = !!r.speedOnly;
     $("formulaNote").hidden = speedOnly;
     $("autoNote").hidden = !(r.auto || (speedOnly && cfg.mode === "paper"));
+    if (cfg.dictFail && speedOnly) $("autoNoteText").innerHTML = "<b>Automatic check could not run in this browser.</b> Only speed is shown. For mistakes, use Compare with original, or open this site in the latest Chrome, Edge or Safari.";
     $("markupLegend").hidden = speedOnly;
     $("markupTitle").textContent = speedOnly ? "Your typed text" : "Your typing, checked word by word";
     $("markupHint").textContent = speedOnly ? "Mistakes not checked" : "Typed → correct";
@@ -1037,24 +1145,30 @@ footer b { color: var(--gold); }
       dash("resNet", "—"); dash("resGross", r.gross.toFixed(1) + " WPM"); dash("resAcc", "—"); dash("resErrPct", "—");
       dash("resKeys", String(r.keys)); dash("resWords", String(r.words)); dash("resFull", "—"); dash("resHalf", "—");
       $("markupOutput").innerHTML = r.typed ? esc(r.typed) : '<span class="m-left">Nothing was typed.</span>';
+      afterResult(r, secs, null);
       show("result");
       return;
     }
     var mins = Math.max(secs, 1) / 60;
-    $("formulaNote").textContent = "How net speed is counted: (words typed " + r.words + " − mistakes " + (r.full + r.half * 0.5) + ") ÷ " + (mins % 1 === 0 ? mins : mins.toFixed(2)) + " min = " + r.net.toFixed(1) + " WPM. A half mistake counts as 0.5.";
-    var pass = r.net >= cfg.target && r.errPct <= 5 && r.words > 0;
+    var R = cfg.rules || DEF_RULES, sp = calcSpeed(r.full, r.half, r.words, r.keys, secs);
+    var fm = sp.minutes % 1 === 0 ? sp.minutes : sp.minutes.toFixed(2);
+    $("formulaNote").textContent = "How net speed is counted: " + (R.method === "keys"
+      ? "(keystrokes " + r.keys + " ÷ 5 = " + sp.units.toFixed(1) + " words − mistakes " + sp.errors + ")"
+      : "(words typed " + r.words + " − mistakes " + sp.errors + ")") + " ÷ " + fm + " min = " + r.net.toFixed(1) + " WPM. Full mistake = 1, half mistake = " + R.halfW + ".";
+    var limOk = r.errPct <= R.errLimit, limTxt = isFinite(R.errLimit) ? R.errLimit + "%" : "";
+    var pass = r.net >= cfg.target && limOk && r.words > 0;
     v.className = "verdict " + (pass ? "pass" : "fail");
     $("rVerdictText").textContent = pass ? "QUALIFIED" : "NOT QUALIFIED";
     var reasons = [];
     if (r.net < cfg.target) reasons.push("net speed below " + cfg.target + " WPM");
-    if (r.errPct > 5) reasons.push("errors above 5%");
-    $("rVerdictNote").textContent = pass ? "Target " + cfg.target + " WPM, errors ≤ 5%" : (reasons.join(" and ") || "No typing found");
+    if (!limOk) reasons.push("errors above " + limTxt);
+    $("rVerdictNote").textContent = pass ? "Target " + cfg.target + " WPM" + (limTxt ? ", errors ≤ " + limTxt : ", no error limit") : (reasons.join(" and ") || "No typing found");
 
     var setV = function (id, txt, good) { var el = $(id); el.textContent = txt; el.className = "v" + (good === true ? " good" : good === false ? " bad" : ""); };
     setV("resNet", r.net.toFixed(1) + " WPM", r.net >= cfg.target);
     setV("resGross", r.gross.toFixed(1) + " WPM");
     setV("resAcc", r.acc.toFixed(2) + "%");
-    setV("resErrPct", r.errPct.toFixed(2) + "%", r.errPct <= 5);
+    setV("resErrPct", r.errPct.toFixed(2) + "%", limOk);
     setV("resKeys", String(r.keys));
     setV("resWords", String(r.words));
     setV("resFull", String(r.full), r.full === 0 ? true : undefined);
@@ -1076,6 +1190,7 @@ footer b { color: var(--gold); }
     });
     if (r.notReached.length) parts.push('<span class="m-left">' + esc(r.notReached.join(" ")) + '</span>');
     $("markupOutput").innerHTML = parts.join(" ") || '<span class="m-left">Nothing was typed.</span>';
+    afterResult(r, secs, pass);
     show("result");
   }
 })();
