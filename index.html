@@ -303,6 +303,8 @@ footer b { color: var(--gold); }
               <option value="30" selected>30 WPM</option>
               <option value="35">35 WPM</option>
               <option value="40">40 WPM</option>
+              <option value="45">45 WPM</option>
+              <option value="50">50 WPM</option>
             </select>
           </div>
           <div class="field" data-show="screen paper">
@@ -439,6 +441,7 @@ footer b { color: var(--gold); }
         <div class="score"><div class="k">Half mistakes</div><div class="v" id="resHalf">0</div></div>
       </div>
 
+      <p class="hint" id="formulaNote" style="margin:0 0 14px;font-size:13px"></p>
       <div class="box-label"><span id="markupTitle">Your typing, checked word by word</span><span id="markupHint">Typed → correct</span></div>
       <div class="legend" id="markupLegend">
         <span class="m-full">Full mistake</span>
@@ -687,7 +690,7 @@ footer b { color: var(--gold); }
     var words = v.trim() ? v.trim().split(/\s+/).length : 0;
     liveWords.textContent = words;
     var mins = elapsed() / 60000;
-    liveWpm.textContent = mins > 0.05 ? Math.round((v.length / 5) / mins) : 0;
+    liveWpm.textContent = mins > 0.05 ? Math.round(words / mins) : 0;
   }
 
   // ---------- Passage highlight ----------
@@ -824,7 +827,7 @@ footer b { color: var(--gold); }
     var t = typed.trim();
     var keys = typed.length, minutes = Math.max(paperSecs, 1) / 60;
     renderResult({ speedOnly: true, typed: t, keys: keys, words: t ? t.split(/\s+/).length : 0,
-      gross: (keys / 5) / minutes }, paperSecs);
+      gross: (t ? t.split(/\s+/).length : 0) / minutes }, paperSecs);
   }
 
   // ---------- Built-in dictionary (auto check for paper mode) ----------
@@ -937,7 +940,7 @@ footer b { color: var(--gold); }
       else if (/[.?!]/.test(tok)) sentenceStart = true;
     }
     var keys = typed.replace(/\s+$/, "").length;
-    var minutes = Math.max(secs, 1) / 60, grossWords = keys / 5, errors = full + half * 0.5, n = T.length;
+    var minutes = Math.max(secs, 1) / 60, errors = full + half * 0.5, n = T.length, grossWords = n;
     var errPct = n > 0 ? (errors / n) * 100 : 100;
     return { auto: true, ops: ops, notReached: [], full: full, half: half, keys: keys, words: n,
       gross: grossWords / minutes, net: Math.max(0, grossWords - errors) / minutes, errPct: errPct, acc: Math.max(0, 100 - errPct) };
@@ -999,7 +1002,7 @@ footer b { color: var(--gold); }
 
     var keys = typed.replace(/\s+$/, "").length;
     var minutes = Math.max(secs, 1) / 60;
-    var grossWords = keys / 5;
+    var grossWords = n;                       // words typed (SSC / court method)
     var errors = full + half * 0.5;
     var gross = grossWords / minutes;
     var net = Math.max(0, grossWords - errors) / minutes;
@@ -1021,6 +1024,7 @@ footer b { color: var(--gold); }
 
     var v = $("rVerdict");
     var speedOnly = !!r.speedOnly;
+    $("formulaNote").hidden = speedOnly;
     $("autoNote").hidden = !(r.auto || (speedOnly && cfg.mode === "paper"));
     $("markupLegend").hidden = speedOnly;
     $("markupTitle").textContent = speedOnly ? "Your typed text" : "Your typing, checked word by word";
@@ -1036,6 +1040,8 @@ footer b { color: var(--gold); }
       show("result");
       return;
     }
+    var mins = Math.max(secs, 1) / 60;
+    $("formulaNote").textContent = "How net speed is counted: (words typed " + r.words + " − mistakes " + (r.full + r.half * 0.5) + ") ÷ " + (mins % 1 === 0 ? mins : mins.toFixed(2)) + " min = " + r.net.toFixed(1) + " WPM. A half mistake counts as 0.5.";
     var pass = r.net >= cfg.target && r.errPct <= 5 && r.words > 0;
     v.className = "verdict " + (pass ? "pass" : "fail");
     $("rVerdictText").textContent = pass ? "QUALIFIED" : "NOT QUALIFIED";
